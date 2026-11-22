@@ -341,7 +341,7 @@ const Intermission = props => {
             </div>
             <input type="text" className={classes.input} value={email} onChange={e => setEmail(e.target.value)} placeholder="Please provide your email" disabled={isProcessing} />
             <div className={classes.buttonContainer}>
-              <PrimaryButton onClick={handleEmail} title="Save and Continue" disabled={isProcessing} disableOnClick={false}>
+              <PrimaryButton onDone={handleEmail} title="Save and Continue" disabled={isProcessing} disableOnClick={false}>
                 Save and Continue
               </PrimaryButton>
             </div>
@@ -365,7 +365,7 @@ const Intermission = props => {
             </div>
             <input type="text" className={classes.input} value={email} onChange={e => setEmail(e.target.value)} placeholder="Please provide your email" disabled={isProcessing} />
             <div className={classes.buttonContainer}>
-              <PrimaryButton onClick={handleEmail} title="Invite me back" disabled={isProcessing} disableOnClick={false}>
+              <PrimaryButton onDone={handleEmail} title="Invite me back" disabled={isProcessing} disableOnClick={false}>
                 Invite me back
               </PrimaryButton>
             </div>
@@ -432,10 +432,10 @@ const Intermission = props => {
       <>
         <div className={classes.headlineSmall}>Would you like to continue onto Round {round + 1 + 1}, or come back tomorrow? Sometimes it’s good to take a break and come back with fresh eyes. We will send you an email reminder</div>
         <div className={classes.buttonContainer}>
-          <PrimaryButton title="Yes, Continue" disabled={false} disableOnClick={false} onClick={() => onDone({ valid: true, value: 'continue', onNext: null })}>
+          <PrimaryButton title="Yes, Continue" disabled={false} disableOnClick={false} onDone={() => onDone({ valid: true, value: 'continue', onNext: null })}>
             Yes, Continue
           </PrimaryButton>
-          <SecondaryButton title="Remind Me Later" disabled={false} disableOnClick={false} onClick={() => setSuccessMessage('We will send you a reminder email tomorrow')}>
+          <SecondaryButton title="Remind Me Later" disabled={false} disableOnClick={false} onDone={() => setSuccessMessage('We will send you a reminder email tomorrow')}>
             Remind Me Later
           </SecondaryButton>
         </div>

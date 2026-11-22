@@ -111,7 +111,7 @@ function DiscussionTab(props) {
                       data={metadataFields}
                       child={
                         <div className={classes.compactQuestionBox}>
-                          <QuestionBox subject={discussion.subject} description={discussion.description} contentAlign="left" compact={true}>
+                          <QuestionBox className={classes.questionBox} subject={discussion.subject} description={discussion.description} contentAlign="left" compact={true}>
                             <div className={classes.badgesRow}>
                               {participantsBadge}
                               {statusBadge}
@@ -160,12 +160,21 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   discussionsList: {
     display: 'grid',
     gap: '2rem',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(max(30rem, calc(50% - 1rem)), 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, max(30rem, calc(50% - 1rem))), 1fr))',
   },
 
   discussionItem: {
     display: 'flex',
     flexDirection: 'column',
+    '& > div': {
+      display: 'flex',
+      flexDirection: 'column',
+      flex: 1,
+    },
+    '& > div > div:first-child': {
+      display: 'flex',
+      flex: 1,
+    },
   },
 
   compactQuestionBox: {
@@ -173,6 +182,21 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     borderRadius: '1rem',
     overflow: 'hidden',
     width: '100%',
+    display: 'flex',
+  },
+
+  questionBox: {
+    flex: 1,
+    '& > div': {
+      width: '100%',
+      flex: 1,
+    },
+    '& > div > div:last-child': {
+      marginTop: 'auto',
+    },
+    [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
+      padding: '1.5rem',
+    },
   },
 
   badgesRow: {
@@ -187,7 +211,15 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     alignItems: 'center',
     width: '100%',
     '& > *': {
-      flex: 1,
+      flex: '1 1 0',
+      minWidth: 0,
+    },
+    [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
+      flexDirection: 'column',
+      '& > *': {
+        flex: 'none',
+        width: '100%',
+      },
     },
   },
 }))

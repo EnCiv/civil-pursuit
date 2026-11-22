@@ -109,6 +109,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   },
 
   containerActive: {
+    cursor: 'pointer',
     background: theme.colors.lightGray,
     borderColor: theme.colors.primaryButtonBlue,
     boxShadow: '0 0 0 0.0625rem rgba(6, 51, 92, 0.1), 0 0.2rem 0.5rem rgba(26, 26, 26, 0.1)',
@@ -119,6 +120,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   },
 
   containerInactiveComplete: {
+    cursor: 'pointer',
     background: theme.colors.white,
     '&:hover $stepTextActive': {
       ...theme.enCivUnderline,
@@ -127,6 +129,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   },
 
   containerDisabled: {
+    cursor: 'not-allowed',
     opacity: 0.7,
   },
 

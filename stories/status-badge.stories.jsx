@@ -19,6 +19,14 @@ export const statusComplete = {
     }
 }
 
+export const statusProgressLarge = {
+    args: {
+        status: "Progress",
+        name: "In Progress",
+        size: "large",
+    }
+}
+
 export const statusInactive = {
     args: {
         status: "Inactive",

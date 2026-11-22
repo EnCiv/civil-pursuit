@@ -295,6 +295,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   resetButtonStyling: {
     border: 'none',
     background: 'transparent',
+    cursor: 'pointer',
 
     '&:hover': {
       backgroundColor: 'transparent',
@@ -306,7 +307,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
       outline: theme.focusOutline,
     },
     '&:disabled': {
-      cursor: 'default',
+      cursor: 'not-allowed',
       opacity: 0.4,
     },
   },

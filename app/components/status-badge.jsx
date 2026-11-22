@@ -68,11 +68,11 @@ export const getStatusPalette = (theme, status) => {
 }
 
 function StatusBadge(props) {
-  const { style = {}, className = '', name = '', status = '', number = undefined, uniform = false, suppressHydrationWarning, ...otherProps } = props
+  const { style = {}, className = '', name = '', status = '', number = undefined, uniform = false, size = 'default', suppressHydrationWarning, ...otherProps } = props
   const classes = useStyles()
 
   return (
-    <span className={cx(classes.container, classes[status.toLowerCase()], uniform && classes.uniform, className)} style={style} {...otherProps}>
+    <span className={cx(classes.container, classes[status.toLowerCase()], uniform && classes.uniform, size === 'large' && classes.large, className)} style={style} {...otherProps}>
       <span className={classes.status} suppressHydrationWarning={suppressHydrationWarning}>{name}</span>
       {number !== undefined && number !== null && <span className={classes.number} suppressHydrationWarning={suppressHydrationWarning}>{number}</span>}
     </span>
@@ -108,6 +108,11 @@ const useStyles = createUseStyles(theme => ({
     [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
       width: '8rem',
     },
+  },
+  large: {
+    minHeight: '3.75rem',
+    padding: '0.5625rem 1.125rem',
+    fontSize: '1.3125rem',
   },
   progress: {
     borderColor: getStatusPalette(theme, 'progress').border,

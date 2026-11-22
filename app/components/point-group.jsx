@@ -109,7 +109,7 @@ const PointGroup = props => {
             {selectedLeadPoint ? `${selectedLeadPoint.subject} selected as lead` : 'Make a selection'}
           </div>
           <div className={classes.SvgContainer}>
-            <TextButton title="Ungroup and close" aria-label="Ungroup and Close" onClick={ungroupAndClose}>
+            <TextButton title="Ungroup and close" aria-label="Ungroup and Close" onDone={ungroupAndClose}>
               <span className={classes.chevronButton}>
                 <SvgClose />
               </span>
