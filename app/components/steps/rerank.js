@@ -11,6 +11,8 @@ import useFetchDemInfo from '../hooks/use-fetch-dem-info'
 import StepIntro from '../step-intro'
 import { Level } from 'react-accessible-headings'
 import { useRankByParentId } from './rank'
+import cx from 'classnames'
+import { ChevronDown } from '../../svgr'
 
 export default function RerankStep(props) {
   const { onDone, round } = props
@@ -149,6 +151,8 @@ const rankStringToCategory = Object.entries(toRankString).reduce((rS2C, [key, va
 
 export function Rerank(props) {
   const { reducedPointList, postRankByParentId, topWhysByCategoryByParentId, onDone = () => {}, className, round, discussionId, stepIntro } = props
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [navigationDirection, setNavigationDirection] = useState(1)
   // this component manages the rank doc so we keep a local copy
   // if it's changed from above, we use the setter to cause a rerender
   // if it's changed from below (by the user) we mutate the state so we don't cause a rerender
@@ -168,7 +172,7 @@ export function Rerank(props) {
     for (const pointGroup of reducedPointList || []) {
       if (rankByParentId[pointGroup.point._id]?.category) doneCount++
     }
-    const percentDone = doneCount / reducedPointList.length
+    const percentDone = reducedPointList.length ? doneCount / reducedPointList.length : 1
     return { valid: percentDone >= 1, value: percentDone }
   }
   const [rankByParentId, handleRankPoint] = useRankByParentId(discussionId, round, 'post', reducedPointList, postRankByParentId, validAndPercentDone, onDone)
@@ -214,25 +218,52 @@ export function Rerank(props) {
     if (reducedPointList) onDone(validAndPercentDone(reducedPointList, rankByParentId))
   }, [])
 
+  useEffect(() => {
+    setCurrentIndex(index => Math.min(index, Math.max((reducedPointList?.length || 1) - 1, 0)))
+  }, [reducedPointList])
+
   if (!reducedPointList) return null // nothing ready yet
 
+  const currentPointIndex = Math.min(currentIndex, Math.max(reducedPointList.length - 1, 0))
+  const currentPoint = reducedPointList[currentPointIndex]?.point
+  const navigateToPoint = direction => {
+    const nextIndex = Math.max(0, Math.min(reducedPointList.length - 1, currentPointIndex + direction))
+    const nextPointId = reducedPointList[nextIndex].point._id
+    setNavigationDirection(direction)
+    setCurrentIndex(nextIndex)
+    setVStateByPointId(previous => ({ ...previous, [nextPointId]: 'open' }))
+  }
+
   return (
-    <div className={classes.reviewPointsContainer}>
+    <div className={cx(classes.reviewPointsContainer, className)}>
       <StepIntro {...stepIntro} />
-      <Level value={2}>
-        {reducedPointList.map(({ point, group }) => (
-          <div key={point._id} className={classes.reviewPoint}>
-            <ReviewPoint
-              point={point}
-              leftPointList={topWhysByCategoryByParentId['most']?.[point._id] || []}
-              rightPointList={topWhysByCategoryByParentId['least']?.[point._id] || []}
-              rank={toRankString[rankByParentId[point._id]?.category]}
-              onDone={result => handleRankAndVState(point, result)}
-              vState={vStateByPointId[point._id]}
-            />
-          </div>
-        ))}
-      </Level>
+      {currentPoint ? (
+        <>
+          <Level value={2}>
+            <div key={currentPoint._id} className={cx(classes.reviewPoint, navigationDirection > 0 ? classes.slideInFromRight : classes.slideInFromLeft)}>
+              <ReviewPoint
+                point={currentPoint}
+                leftPointList={topWhysByCategoryByParentId['most']?.[currentPoint._id] || []}
+                rightPointList={topWhysByCategoryByParentId['least']?.[currentPoint._id] || []}
+                rank={toRankString[rankByParentId[currentPoint._id]?.category]}
+                onDone={result => handleRankAndVState(currentPoint, result)}
+                vState={vStateByPointId[currentPoint._id]}
+              />
+            </div>
+          </Level>
+          <nav className={classes.navigation} aria-label={`Review navigation: ${currentPoint.subject}`}>
+            <button type="button" className={classes.navigationButton} onClick={() => navigateToPoint(-1)} disabled={currentPointIndex === 0} title="Previous response" aria-label="Previous response">
+              <ChevronDown className={classes.previousIcon} />
+            </button>
+            <span className={classes.counter} aria-live="polite">{currentPointIndex + 1} / {reducedPointList.length}</span>
+            <button type="button" className={classes.navigationButton} onClick={() => navigateToPoint(1)} disabled={currentPointIndex === reducedPointList.length - 1} title="Next response" aria-label="Next response">
+              <ChevronDown className={classes.nextIcon} />
+            </button>
+          </nav>
+        </>
+      ) : (
+        <p>Nothing to review. Hit Next to continue.</p>
+      )}
     </div>
   )
 }
@@ -245,5 +276,79 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     paddingLeft: '0.2rem', // room for the shadow around the points
     paddingRight: '0.8rem',
     marginBottom: '1rem', // for box shadow of children
+  },
+  reviewPoint: {
+    width: '100%',
+    minWidth: 0,
+    willChange: 'transform, opacity',
+  },
+  slideInFromRight: {
+    animation: `$reviewSlideInFromRight ${theme.motion.carousel} ${theme.motion.carouselEase} both`,
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+  },
+  slideInFromLeft: {
+    animation: `$reviewSlideInFromLeft ${theme.motion.carousel} ${theme.motion.carouselEase} both`,
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+  },
+  '@keyframes reviewSlideInFromRight': {
+    from: { opacity: 0, transform: 'translateX(1.5rem)' },
+    to: { opacity: 1, transform: 'translateX(0)' },
+  },
+  '@keyframes reviewSlideInFromLeft': {
+    from: { opacity: 0, transform: 'translateX(-1.5rem)' },
+    to: { opacity: 1, transform: 'translateX(0)' },
+  },
+  navigation: {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '1rem',
+    marginTop: '1.5rem',
+  },
+  navigationButton: {
+    width: '2.75rem',
+    height: '2.75rem',
+    padding: '0.5rem',
+    display: 'inline-flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    color: theme.colors.primaryButtonBlue,
+    backgroundColor: theme.colors.white,
+    border: `0.125rem solid ${theme.colors.primaryButtonBlue}`,
+    borderRadius: '0.5rem',
+    cursor: 'pointer',
+    transition: `transform ${theme.motion.fast} ${theme.motion.standardEase}`,
+    '&:hover:not(:disabled)': {
+      transform: 'translateY(-0.08rem)',
+    },
+    '&:active:not(:disabled)': {
+      transform: 'translateY(0.04rem)',
+    },
+    '&:focus-visible': {
+      outline: theme.focusOutline,
+    },
+    '&:disabled': {
+      color: theme.colors.disableGray,
+      borderColor: theme.colors.disableSecBorderGray,
+      cursor: 'not-allowed',
+    },
+    '@media (prefers-reduced-motion: reduce)': {
+      transition: 'none',
+      '&:hover, &:active': {
+        transform: 'none',
+      },
+    },
+  },
+  previousIcon: {
+    transform: 'rotate(90deg)',
+  },
+  nextIcon: {
+    transform: 'rotate(-90deg)',
+  },
+  counter: {
+    minWidth: '3rem',
+    textAlign: 'center',
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
   },
 }))

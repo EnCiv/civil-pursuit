@@ -313,11 +313,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   roundTracker: {
     position: 'relative',
     zIndex: 10,
-    marginTop: '-3.875rem',
     marginBottom: '3.6875rem',
-    [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
-      marginTop: '-1.625rem',
-    },
   },
   stepClass: {
     marginRight: '1rem', // or there's a problem with the AnswerStep when viewport is between 40 and 78 rems wide

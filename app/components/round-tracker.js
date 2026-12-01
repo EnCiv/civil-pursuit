@@ -121,6 +121,9 @@ const useStyles = createUseStyles(theme => ({
   },
   roundTrackerWrapper: {
     backgroundColor: 'transparent',
+    [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
+      width: '100%',
+    },
   },
   roundTracker: {
     display: 'flex',
@@ -133,8 +136,8 @@ const useStyles = createUseStyles(theme => ({
     [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
       flexDirection: 'row',
       flexWrap: 'nowrap',
-      margin: '1.625rem 1rem  1.625rem 1rem ',
-      gap: '2rem',
+      margin: '1.625rem 0',
+      gap: '0.5rem',
     },
   },
   roundContainer: {
@@ -147,6 +150,11 @@ const useStyles = createUseStyles(theme => ({
     [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
       flexDirection: 'column',
       alignItems: 'center',
+      flex: '0 1 8rem',
+      minWidth: 0,
+      '& > span': {
+        maxWidth: '100%',
+      },
     },
   },
   roundHeader: {
@@ -181,7 +189,9 @@ const useStyles = createUseStyles(theme => ({
     borderBottomStyle: 'solid',
     margin: '-3.75rem',
     [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
-      margin: '-1.5rem',
+      width: '2rem',
+      flexShrink: 0,
+      margin: 0,
       transform: 'translateY(1rem)',
     },
   },

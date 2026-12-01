@@ -143,7 +143,7 @@ export function CompareWhys(props) {
   }, [pointWithWhyRankListList, isLoading, loadError])
 
   const handlePairCompare = ({ valid, value, delta }, _id) => {
-    if (value === undefined) return
+    if (value === undefined || (value === null && !delta)) return
     const updatedCompletedByPointId = { ...completedByPointIdRef.current, [_id]: valid }
     completedByPointIdRef.current = updatedCompletedByPointId
     reportedCompletionByPointIdRef.current = updatedCompletedByPointId

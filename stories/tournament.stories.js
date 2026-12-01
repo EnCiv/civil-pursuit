@@ -82,6 +82,7 @@
 
 import React, { useState } from 'react'
 import Tournament, { getLoadedStepComplete } from '../app/components/tournament'
+import StepSlider from '../app/components/step-slider'
 import { DeliberationContextDecorator, onDoneDecorator, socketEmitDecorator, buildApiDecorator, deliberationContextData, mockBatchUpsertDeliberationDataRoute } from './common'
 import { DemInfoProvider, DemInfoContext } from '../app/components/dem-info-context'
 import { userEvent, within, waitFor, expect } from 'storybook/test'
@@ -606,6 +607,49 @@ export const Normal = {
     defaultValue: tournamentDefaultValue,
   },
   decorators: [...tournamentDecorators],
+}
+
+export const RoundTrackerInsideStepSlider = {
+  ...Normal,
+  tags: ['regression'],
+  render: args => <StepSlider children={[<Tournament key="tournament" {...args} />]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const firstRound = await canvas.findByText('Round 1')
+    firstRound.scrollIntoView({ block: 'center' })
+    await waitFor(() => {
+      for (const roundLabel of canvas.getAllByText(/^Round \d+$/)) {
+        const round = roundLabel.parentElement.parentElement
+        const roundBounds = round.getBoundingClientRect()
+        expect(roundBounds.height).toBeGreaterThan(0)
+        let ancestor = round.parentElement
+        while (ancestor && ancestor !== canvasElement) {
+          const style = getComputedStyle(ancestor)
+          const bounds = ancestor.getBoundingClientRect()
+          if (/(hidden|clip|auto|scroll)/.test(style.overflowY)) {
+            expect(roundBounds.top).toBeGreaterThanOrEqual(bounds.top)
+            expect(roundBounds.bottom).toBeLessThanOrEqual(bounds.bottom + 1)
+          }
+          if (/(hidden|clip|auto|scroll)/.test(style.overflowX)) {
+            expect(roundBounds.left).toBeGreaterThanOrEqual(bounds.left - 1)
+            expect(roundBounds.right).toBeLessThanOrEqual(bounds.right + 1)
+          }
+          ancestor = ancestor.parentElement
+        }
+        for (const element of [roundLabel, round.querySelector('span')]) {
+          const bounds = element.getBoundingClientRect()
+          const coveringElement = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+          expect(element.contains(coveringElement)).toBe(true)
+        }
+      }
+    })
+  },
+}
+
+export const RoundTrackerInsideStepSliderMobile = {
+  ...RoundTrackerInsideStepSlider,
+  tags: ['regression'],
+  play: context => RoundTrackerInsideStepSlider.play(context),
 }
 
 export const tournamentNoSubmitButton = {

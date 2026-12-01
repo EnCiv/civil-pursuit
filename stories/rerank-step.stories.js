@@ -100,10 +100,16 @@ export const RankingKeepsReviewOpen = {
     await waitFor(() => expect(card.getByTitle('close')).toHaveAttribute('aria-expanded', 'true'))
     await userEvent.click(card.getByRole('radio', { name: 'Most' }))
     await waitFor(() => expect(card.getByTitle('close')).toHaveAttribute('aria-expanded', 'true'))
-    const secondCard = within(canvas.getByText(reducedPointList[1].point.subject).closest('div[class*="pointContainer"]'))
+    expect(canvas.queryByText(reducedPointList[1].point.subject)).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Next response' }))
+    const secondSubject = await canvas.findByText(reducedPointList[1].point.subject)
+    const secondCard = within(secondSubject.closest('div[class*="pointContainer"]'))
     await waitFor(() => expect(secondCard.getByRole('radio', { name: 'Most' })).toHaveAttribute('tabindex', '0'))
-    await userEvent.click(card.getByText(reducedPointList[0].point.subject))
-    await waitFor(() => expect(card.getByTitle('open')).toHaveAttribute('aria-expanded', 'false'))
+    await userEvent.click(canvas.getByRole('button', { name: 'Previous response' }))
+    const revisitedCard = within((await canvas.findByText(reducedPointList[0].point.subject)).closest('div[class*="pointContainer"]'))
+    await waitFor(() => expect(revisitedCard.getByRole('radio', { name: 'Most' })).toHaveAttribute('aria-checked', 'true'))
+    await userEvent.click(revisitedCard.getByText(reducedPointList[0].point.subject))
+    await waitFor(() => expect(revisitedCard.getByTitle('open')).toHaveAttribute('aria-expanded', 'false'))
   },
 }
 
@@ -377,6 +383,126 @@ export const rerankStepWithTopDownUpdate = {
           2: { _id: '211', stage: 'post', category: 'least', parentId: '2', discussionId: '1001', round: 1 },
         },
       })
+    })
+  },
+}
+
+export const CarouselPersistsRanks = {
+  tags: ['regression'],
+  args: {
+    defaultValue: {
+      storageAvailable: false,
+      discussionId,
+      reducedPointList,
+      uInfo: { [round]: { shownStatementIds: {} } },
+    },
+    topWhysByCategoryByParentId,
+    postRankByParentId: {},
+    round,
+  },
+  decorators: [DeliberationContextDecorator, socketEmitDecorator],
+  render: rerankStepTemplate,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const categories = ['Most', 'Least', 'Neutral']
+    const previous = await canvas.findByRole('button', { name: 'Previous response' })
+    const next = canvas.getByRole('button', { name: 'Next response' })
+    expect(previous).toBeDisabled()
+    for (let index = 0; index < reducedPointList.length; index++) {
+      await waitFor(() => {
+        expect(canvas.getByText(reducedPointList[index].point.subject)).toBeVisible()
+        expect(canvas.getByText(`${index + 1} / ${reducedPointList.length}`)).toBeVisible()
+        expect(canvas.getAllByRole('radiogroup')).toHaveLength(1)
+        expect(canvas.getByRole('radio', { name: categories[index] })).toBeEnabled()
+        reducedPointList.forEach(({ point }, otherIndex) => {
+          if (otherIndex !== index) expect(canvas.queryByText(point.subject)).not.toBeInTheDocument()
+        })
+      })
+      await userEvent.click(canvas.getByRole('radio', { name: categories[index] }))
+      await waitFor(() => {
+        expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({
+          valid: index === reducedPointList.length - 1,
+          value: (index + 1) / reducedPointList.length,
+        })
+        expect(deliberationContextData(canvas).postRankByParentId[reducedPointList[index].point._id]).toMatchObject({
+          category: categories[index].toLowerCase(),
+          stage: 'post',
+        })
+      })
+      if (index < reducedPointList.length - 1) await userEvent.click(next)
+    }
+    expect(next).toBeDisabled()
+    await userEvent.click(previous)
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Least' })).toHaveAttribute('aria-checked', 'true'))
+    await userEvent.click(previous)
+    await waitFor(() => {
+      expect(canvas.getByRole('radio', { name: 'Most' })).toHaveAttribute('aria-checked', 'true')
+      expect(previous).toBeDisabled()
+    })
+    await userEvent.click(canvas.getByRole('radio', { name: 'Neutral' }))
+    await waitFor(() => {
+      expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
+      expect(deliberationContextData(canvas).postRankByParentId['1'].category).toBe('neutral')
+      expect(window.socket._socketEmitHandlerResults['upsert-rank']).toMatchObject({ parentId: '1', category: 'neutral' })
+    })
+  },
+}
+
+export const CarouselPersistsRanksMobile = {
+  ...CarouselPersistsRanks,
+  tags: ['regression'],
+  play: async context => {
+    await CarouselPersistsRanks.play(context)
+    const canvas = within(context.canvasElement)
+    for (const control of [
+      ...canvas.getAllByRole('radio'),
+      canvas.getByRole('button', { name: 'Previous response' }),
+      canvas.getByRole('button', { name: 'Next response' }),
+    ]) {
+      const bounds = control.getBoundingClientRect()
+      expect(bounds.left).toBeGreaterThanOrEqual(0)
+      expect(bounds.right).toBeLessThanOrEqual(window.innerWidth)
+    }
+  },
+}
+
+export const CarouselUpdatesWithPoints = {
+  tags: ['regression'],
+  args: {
+    reducedPointList,
+    topWhysByCategoryByParentId,
+    postRankByParentId,
+    discussionId,
+    round,
+  },
+  render: args => {
+    const [points, setPoints] = useState(args.reducedPointList)
+    return (
+      <>
+        <button type="button" onClick={() => setPoints(args.reducedPointList.slice(0, 1))}>Show fewer responses</button>
+        <button type="button" onClick={() => setPoints([])}>Remove responses</button>
+        <Rerank {...args} reducedPointList={points} />
+      </>
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next response' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Next response' }))
+    await waitFor(() => expect(canvas.getByText('3 / 3')).toBeVisible())
+    await userEvent.click(canvas.getByRole('button', { name: 'Show fewer responses' }))
+    await waitFor(() => {
+      expect(canvas.getByText(reducedPointList[0].point.subject)).toBeVisible()
+      expect(canvas.getByText('1 / 1')).toBeVisible()
+      expect(canvas.getByRole('button', { name: 'Previous response' })).toBeDisabled()
+      expect(canvas.getByRole('button', { name: 'Next response' })).toBeDisabled()
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove responses' }))
+    await waitFor(() => {
+      expect(canvas.getByText('Nothing to review. Hit Next to continue.')).toBeVisible()
+      expect(canvas.queryByRole('navigation')).not.toBeInTheDocument()
+      expect(canvas.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
     })
   },
 }

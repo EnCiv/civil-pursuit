@@ -45,6 +45,12 @@ module.exports = a11yConfig
 */
 
 
+const narrowViewportStoryIds = new Set([
+  'tournament--round-tracker-inside-step-slider-mobile',
+  'rerank-step--carousel-persists-ranks-mobile',
+])
+const originalViewports = new WeakMap<object, { width: number; height: number }>()
+
 const config: TestRunnerConfig = {
   async prepare({ page, browserContext, testRunnerConfig }) {
     await page.route('**/__webpack_hmr**', route => route.fulfill({ status: 204 }))
@@ -54,7 +60,20 @@ const config: TestRunnerConfig = {
     }
     await page.goto(iframeURL, { waitUntil: 'domcontentloaded', timeout: 60000 })
   },
-  async preVisit(page) {
+  async preVisit(page, context) {
+    const previousViewport = originalViewports.get(page)
+    if (previousViewport) {
+      await page.setViewportSize(previousViewport)
+      originalViewports.delete(page)
+    }
+    if (narrowViewportStoryIds.has(context.id)) {
+      const viewport = page.viewportSize()
+      if (viewport) originalViewports.set(page, viewport)
+      await page.setViewportSize({ width: 320, height: 667 })
+    }
+    await page.emulateMedia({
+      reducedMotion: context.id === 'pair-compare--randomized-comparisons-with-restart' ? 'reduce' : 'no-preference',
+    })
     await page.evaluate(() => {
       const testWindow = window as any
       const nativeSetTimeout = window.setTimeout.bind(window)
@@ -86,6 +105,11 @@ const config: TestRunnerConfig = {
     if (!hasTestRunner) await setupPage(page, page.context())
   },
   async postVisit(page, context) {
+    const viewport = originalViewports.get(page)
+    if (viewport) {
+      await page.setViewportSize(viewport)
+      originalViewports.delete(page)
+    }
     const errors = await page.evaluate(() => {
       const testWindow = window as any
       const captured = testWindow.__storyTestErrors || []

@@ -384,3 +384,160 @@ export const FirstMostFetchFromApiTheUserCompletes = {
     })
   },
 }
+
+const remainingReasonRegression = (firstChoice, finalChoice) => {
+  const reasons = pointWithWhyRankListList[0].whyRankList.slice(0, 4)
+  return {
+    tags: ['regression'],
+    args: {
+      ...getStepArgsFrom([{
+        ...pointWithWhyRankListList[0],
+        whyRankList: reasons.map(({ why }) => ({
+          why,
+          rank: { _id: `cleared-${why._id}`, parentId: why._id, stage: 'why', category: '' },
+        })),
+      }]),
+      category: 'most',
+      round: 1,
+    },
+    decorators: [DeliberationContextDecorator, socketEmitDecorator],
+    render: props => <StepTemplateWithCompletionStatus {...props} />,
+    play: async ({ canvasElement, args }) => {
+      const canvas = within(canvasElement)
+      const initialChoices = await waitFor(() => {
+        const choices = canvas.queryAllByTitle(/Choose as more important:/)
+        expect(choices).toHaveLength(2)
+        return choices
+      })
+      await userEvent.click(initialChoices[firstChoice === 'left' ? 0 : 1])
+      await waitFor(() => expect(canvas.getByTitle(`Choose as more important: ${reasons[2].why.subject}`)).toBeVisible())
+      await userEvent.click(canvas.getByRole('button', { name: 'Neither' }))
+      await waitFor(() => {
+        expect(canvas.queryAllByTitle(/Choose as more important:/)).toHaveLength(1)
+        expect(canvas.getByTitle(`Choose as more important: ${reasons[3].why.subject}`)).toBeVisible()
+        expect(canvas.getByRole('button', { name: finalChoice })).toBeVisible()
+      })
+      await userEvent.click(canvas.getByRole('button', { name: finalChoice }))
+      await waitFor(() => {
+        expect(canvas.queryByRole('button', { name: 'Useful' })).not.toBeInTheDocument()
+        expect(canvas.queryByRole('button', { name: 'Not useful' })).not.toBeInTheDocument()
+        expect(canvas.getByRole('button', { name: 'Start Over' })).toBeVisible()
+        expect(canvas.getByTestId('compare-reasons-loaded-status')).toHaveTextContent(/^complete$/)
+        expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
+        if (finalChoice === 'Not useful') expect(canvas.getByText('No winner')).toBeVisible()
+        const ranks = deliberationContextData(canvas).whyRankByParentId
+        reasons.forEach(({ why }, index) => {
+          expect(ranks[why._id]).toMatchObject({
+            category: finalChoice === 'Useful' && index === 3 ? 'most' : 'neutral',
+            parentId: why._id,
+            stage: 'why',
+          })
+        })
+      })
+    },
+  }
+}
+
+export const RemainingLeftReasonUseful = {
+  ...remainingReasonRegression('left', 'Useful'),
+  tags: ['regression'],
+  play: context => remainingReasonRegression('left', 'Useful').play(context),
+}
+export const RemainingLeftReasonNotUseful = {
+  ...remainingReasonRegression('left', 'Not useful'),
+  tags: ['regression'],
+  play: context => remainingReasonRegression('left', 'Not useful').play(context),
+}
+export const RemainingRightReasonUseful = {
+  ...remainingReasonRegression('right', 'Useful'),
+  tags: ['regression'],
+  play: context => remainingReasonRegression('right', 'Useful').play(context),
+}
+export const RemainingRightReasonNotUseful = {
+  ...remainingReasonRegression('right', 'Not useful'),
+  tags: ['regression'],
+  play: context => remainingReasonRegression('right', 'Not useful').play(context),
+}
+
+export const NeitherPersistsBothReasons = {
+  tags: ['regression'],
+  args: {
+    ...getStepArgsFrom([{ ...pointWithWhyRankListList[0], whyRankList: pointWithWhyRankListList[0].whyRankList.slice(0, 2) }]),
+    category: 'most',
+    round: 1,
+  },
+  decorators: [DeliberationContextDecorator, socketEmitDecorator],
+  render: props => <StepTemplateWithCompletionStatus {...props} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Neither' }))
+    await waitFor(() => {
+      expect(canvas.getByText('No winner')).toBeVisible()
+      expect(canvas.queryAllByTitle(/Choose as more important:/)).toHaveLength(0)
+      expect(canvas.queryByRole('button', { name: 'Useful' })).not.toBeInTheDocument()
+      expect(canvas.queryByRole('button', { name: 'Not useful' })).not.toBeInTheDocument()
+      expect(canvas.getByTestId('compare-reasons-loaded-status')).toHaveTextContent(/^complete$/)
+      expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
+      expect(deliberationContextData(canvas).whyRankByParentId).toMatchObject({
+        2: { category: 'neutral' },
+        3: { category: 'neutral' },
+      })
+    })
+  },
+}
+
+export const RestartCancelsNeitherTransition = {
+  ...remainingReasonRegression('left', 'Not useful'),
+  tags: ['regression'],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const reasons = pointWithWhyRankListList[0].whyRankList.slice(0, 4)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Neither' }))
+    await waitFor(() => {
+      expect(canvas.getByTitle(`Choose as more important: ${reasons[2].why.subject}`)).toBeEnabled()
+      expect(canvas.getByTitle(`Choose as more important: ${reasons[3].why.subject}`)).toBeEnabled()
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Neither' }))
+    await waitFor(() => {
+      expect(canvas.queryAllByTitle(/Choose as more important:/)).toHaveLength(0)
+      expect(canvas.getByRole('button', { name: 'Start Over' })).toBeVisible()
+      expect(canvas.queryByRole('button', { name: 'Useful' })).not.toBeInTheDocument()
+      expect(canvas.queryByRole('button', { name: 'Not useful' })).not.toBeInTheDocument()
+      expect(canvas.getByTestId('compare-reasons-loaded-status')).toHaveTextContent(/^complete$/)
+      expect(deliberationContextData(canvas).whyRankByParentId).toMatchObject({
+        2: { category: 'neutral' },
+        3: { category: 'neutral' },
+        4: { category: 'neutral' },
+        5: { category: 'neutral' },
+      })
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Start Over' }))
+    await waitFor(() => {
+      expect(canvas.getByTestId('compare-reasons-loaded-status')).toHaveTextContent(/^incomplete$/)
+      expect(canvas.queryByText('No winner')).not.toBeInTheDocument()
+      expect(canvas.getByTitle(`Choose as more important: ${reasons[0].why.subject}`)).toBeEnabled()
+      expect(canvas.getByTitle(`Choose as more important: ${reasons[1].why.subject}`)).toBeEnabled()
+    })
+    await userEvent.click(canvas.getByTitle(`Choose as more important: ${reasons[0].why.subject}`))
+    await waitFor(() => {
+      expect(canvas.queryAllByTitle(/Choose as more important:/)).toHaveLength(2)
+      expect(canvas.getByTitle(`Choose as more important: ${reasons[0].why.subject}`)).toBeEnabled()
+      expect(canvas.getByTitle(`Choose as more important: ${reasons[2].why.subject}`)).toBeEnabled()
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Neither' }))
+    await waitFor(() => expect(canvas.getByTitle(`Choose as more important: ${reasons[3].why.subject}`)).toBeEnabled())
+    await userEvent.click(canvas.getByRole('button', { name: 'Useful' }))
+    await waitFor(() => {
+      expect(canvas.queryAllByTitle(/Choose as more important:/)).toHaveLength(0)
+      expect(canvas.getByText('You chose this as the most convincing explanation')).toBeVisible()
+      expect(canvas.getByTestId('compare-reasons-loaded-status')).toHaveTextContent(/^complete$/)
+      expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
+      expect(deliberationContextData(canvas).whyRankByParentId).toMatchObject({
+        2: { category: 'neutral' },
+        3: { category: 'neutral' },
+        4: { category: 'neutral' },
+        5: { category: 'most' },
+      })
+    })
+  },
+}
