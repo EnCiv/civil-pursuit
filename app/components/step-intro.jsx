@@ -52,7 +52,7 @@ const stepIntroStyles = createUseStyles(theme => ({
     fontSize: '3rem',
     fontWeight: 700,
     lineHeight: 1.12,
-    fontFamily: `${theme.font.headingFontFamily}, Georgia, serif`,
+    fontFamily: `${theme.font.headingFontFamily}, sans-serif`,
     margin: '0 0 1rem',
     textWrap: 'balance',
     [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {

@@ -83,7 +83,7 @@ const Theme = {
   },
   font: {
     fontFamily: 'Inter',
-    headingFontFamily: 'Newsreader',
+    headingFontFamily: 'Inter',
     fontStyle: 'normal',
     darkModeFont: '#FFFFFF',
   },

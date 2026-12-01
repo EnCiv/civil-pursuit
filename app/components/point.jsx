@@ -218,7 +218,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   },
   sharedSubjectStyle: {
     ...theme.font,
-    fontFamily: `${theme.font.headingFontFamily}, Georgia, serif`,
+    fontFamily: `${theme.font.headingFontFamily}, sans-serif`,
     fontSize: '1.375rem',
     fontWeight: 600,
     marginBlockStart: '0.25rem',

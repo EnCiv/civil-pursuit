@@ -167,7 +167,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   subject: {
     marginBlockStart: '0',
     marginBlockEnd: '0',
-    fontFamily: `${theme.font.headingFontFamily}, Georgia, serif`,
+    fontFamily: `${theme.font.headingFontFamily}, sans-serif`,
     fontWeight: 700,
     fontSize: props => (props.compact ? '2rem' : '3.75rem'),
     lineHeight: props => (props.compact ? '2.5rem' : '4.125rem'),

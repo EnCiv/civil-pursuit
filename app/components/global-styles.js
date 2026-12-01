@@ -22,7 +22,7 @@ const useStyles = createUseStyles({
       textRendering: 'optimizeLegibility',
     },
     'h1, h2, h3, h4, h5, h6': {
-      fontFamily: `${theme.font.headingFontFamily}, Georgia, serif`,
+      fontFamily: `${theme.font.headingFontFamily}, sans-serif`,
       color: theme.colors.primaryButtonBlue,
       fontWeight: 600,
       lineHeight: 1.12,

@@ -486,7 +486,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   },
   cardTitle: {
     margin: 0,
-    fontFamily: `${theme.font.headingFontFamily}, Georgia, serif`,
+    fontFamily: `${theme.font.headingFontFamily}, sans-serif`,
     fontWeight: 600,
     fontSize: '1.75rem',
     lineHeight: 1.2,
@@ -527,7 +527,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     },
   },
   headline: {
-    fontFamily: `${theme.font.headingFontFamily}, Georgia, serif`,
+    fontFamily: `${theme.font.headingFontFamily}, sans-serif`,
     fontWeight: 600,
     fontSize: '2.5rem',
     lineHeight: 1.15,
