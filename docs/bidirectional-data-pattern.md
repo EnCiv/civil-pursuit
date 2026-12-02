@@ -75,7 +75,6 @@ while still giving the component the updated values for the current render pass.
 
 | File | State variable | Trigger |
 |------|---------------|------|
-| `app/components/pair-compare.jsx` | `ranksByParentId` | Each intermediate comparison; re-render only when all ranked |
 | `app/components/steps/answer.js` | `validByType` | Each sub-form validity update; `onDone` called but re-render suppressed |
 
 **Variant B — mutation during render when prop changes:**
@@ -88,6 +87,26 @@ while still giving the component the updated values for the current render pass.
 
 **`step-slider.jsx`** returns the same `state` reference on `transitionComplete` for a related
 but distinct reason: animation efficiency (no mutation; just skip re-render when transition ends).
+
+### Pair comparison rank synchronization
+
+`pair-compare.jsx` uses immutable local rank updates and remembers the incoming rank
+references it has already consumed. Unchanged parent props can lag behind a local choice;
+they must not overwrite that choice when another rank is saved. A genuinely changed
+incoming rank is still merged, without re-reporting a completed local comparison.
+
+Every choice emits its rank, including both neutral ranks for **Neither** and the final
+neutral rank for **Not useful**. Completing all ranks is valid even when none is selected
+as `most`. The separate `{ valid: false, value: null }` no-winner notification carries no
+rank update; `CompareWhys` ignores it rather than undoing completion. **Start Over** does
+carry rank-clearing deltas and invalidates completion.
+
+### Review carousel state
+
+`steps/rerank.js` keeps the rank map for all responses above the single visible
+`ReviewPoint`. Previous/Next navigation remounts only the active card, so saved ranks
+and overall completion survive navigation. Opening another response does not itself
+rank it. The carousel index is clamped when the response list shrinks.
 
 ---
 
@@ -115,18 +134,17 @@ mutation is idempotent (same key, same value on the second call) this is safe in
 ### 2. Test flakiness from animation transitions
 
 In `pair-compare.jsx`, each comparison triggers a 500ms CSS transition that animates the
-next point into view. During the transition the incoming point exists in a hidden disabled
-container (`<Point vState="disabled">`, no click handler); only after the transition
-completes does it move to the clickable visible `<button>`.
+next point into view (or a zero-duration transition with reduced motion). Selection
+buttons are disabled until the outgoing cards have advanced. Start Over and unmounting
+cancel the pending advancement so a stale timer cannot overwrite a new comparison.
 
 If an automated test clicks the point text while the transition is still running, the
 click lands on the disabled element and `rankIdxCategory` is never called — so
 `setTimeout(() => onDone(...))` is never scheduled, and `onDone` never fires.
 
-Importantly, **the updater itself runs promptly** and the `setTimeout` callback fires
-quickly (~31ms) once a correct click lands. The deferred-updater scenario does not occur;
-returning the same reference simply suppresses the re-render but does not delay the
-`setTimeout` call inside the updater.
+Rank notifications are deferred until after the event handler, not until the animation
+ends. Tests should wait for the expected clickable card to be enabled, rather than
+assuming that a fixed sleep or the presence of its text means the transition is complete.
 
 **Fix in tests:** wait for the clickable `<button title="Choose as more important: Point N">`
 to appear rather than using a fixed `asyncSleep`. That button title only exists when
@@ -139,6 +157,7 @@ const Point3 = await waitFor(() => canvas.getByText('Point 3'))
 
 // ✓ waits for the clickable button position:
 const Point3 = await waitFor(() => canvas.getByTitle('Choose as more important: Point 3'))
+await waitFor(() => expect(Point3).toBeEnabled())
 ```
 
 See `stories/pair-compare.stories.jsx`.
