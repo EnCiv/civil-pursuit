@@ -3,7 +3,7 @@
 import React from 'react'
 import cx from 'classnames'
 import { createUseStyles } from 'react-jss'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 import Theme from '../../app/components/theme'
 
 const referenceUrl = 'https://www.figma.com/design/3s8fFwU3Eddpmwn3boWTeY/DemocracyLab-Design-System---UI-Kit?node-id=4518-7985'
@@ -30,7 +30,81 @@ Object.entries(Theme.colors).forEach(([name, value]) => {
 
 const brandColors = ['encivYellowLight', 'encivYellowBright', 'encivYellow', 'encivBlue', 'encivGray']
 const neutralColors = ['white', 'veryLightGrayBackground', 'lightGray', 'borderGray', 'secondaryDivider', 'hoverGray', 'disableGray', 'encivGray', 'darkModeGray', 'title', 'black']
-const readableName = name => name.replace(/([a-z])([A-Z])/g, '$1 $2')
+// Purpose, current application usage, and how the color is applied.
+const colorDescriptions = {
+  success: ['Reinforce a successful action or selected response.', 'Point cards, grouped points, and sign-up feedback.', 'Colors selected outlines, hover text, selection indicators, and success messages.'],
+  lightSuccess: ['Give positive feedback a gentle green background.', 'Selected points, grouped points, the dual-point list, and sign-up feedback.', 'Fills selected cards and positive messages, usually paired with the darker success color.'],
+  white: ['Keep surfaces clear and text readable on dark controls.', 'Buttons, cards, forms, navigation, footers, and discussion panels.', 'Used for light backgrounds and for text or icons on darker backgrounds.'],
+  black: ['Provide strong text contrast on light surfaces.', 'Forms, sign-up, navigation, and the footer.', 'Applied to text in light mode; dark-mode variants switch to lighter text.'],
+  borderGray: ['Separate controls and cards without a strong visual accent.', 'Buttons, forms, point cards, activity panels, and status badges.', 'Draws subtle borders; also fills some disabled buttons.'],
+  title: ['Establish the main reading color and heading hierarchy.', 'Global body text, round labels, point cards, activity panels, and forms.', 'Applied to text throughout the interface; also used as the dark background of form inputs in dark mode.'],
+  textPrimary: ['Make primary content easy to read.', 'Pair comparison, sign-up, terms text, and the empty round-tracker message.', 'Sets the text color for these content and message areas.'],
+  textBrown: ['Keep labels legible against yellow-accented controls.', 'Yellow-accented button variants and point-lead buttons.', 'Applied to button text in default, hover, and pressed styles.'],
+  encivYellow: ['Draw attention to EnCiv actions and navigation.', 'Buttons, point-lead buttons, navigation, donation content, forms, and intermission.', 'Used for accent borders, highlighted backgrounds, pressed states, and selected details.'],
+  encivYellowBright: ['Distinguish the main mobile navigation surface.', 'The mobile menu, open group headers, and dropdowns in the top navigation.', 'Applied as a background fill behind navigation items.'],
+  encivYellowLight: ['Visually group expanded mobile navigation items.', 'Expanded groups and nested items in the mobile navigation.', 'Fills the area behind an open group with a softer yellow than its header.'],
+  encivGray: ['De-emphasize supporting information without hiding it.', 'Metadata, activity, point summaries, step instructions, status badges, and the round tracker.', 'Colors secondary labels and inactive badge text; also draws the lines between rounds.'],
+  encivBlue: ['Indicate interaction with the rating response control.', 'The response control in How You Rated.', 'Changes the border color on hover and focus. Other blue controls often use primaryButtonBlue instead.'],
+  lightModeColor: ['Provide the white color used by light navigation modes.', 'The top navigation bar.', 'Used for the light-mode background and in the navigation mode-dependent text styles.'],
+  disableGray: ['Show that an action is temporarily unavailable.', 'Secondary buttons, feeling choices, and navigation controls in Compare, Why, and Review.', 'Changes the label color when the control is disabled.'],
+  textSecondary: ['Give supporting text a quieter visual weight.', 'How You Rated and the point matrix.', 'Applied to explanatory and empty-state text beneath the main content.'],
+  colorPrimary: ['Emphasize sign-up navigation and actions.', 'The sign-up form.', 'Colors tab controls and text-only actions; this aliases the EnCiv blue value.'],
+  navText: ['Keep mobile navigation labels and selection marks consistent.', 'The mobile menu in the top navigation bar.', 'Colors menu labels, active underlines, and navigation details against yellow menu surfaces.'],
+  navSurface: ['Define a translucent neutral surface for navigation.', 'No current application references.', 'Defined in the theme, but not currently applied to a navigation background.'],
+  navHover: ['Define a subtle hover fill for navigation.', 'No current application references.', 'Defined in the theme, but current navigation hover styles use other tokens.'],
+  inputBorder: ['Define the normal boundary of a text input.', 'Point inputs, sign-up fields, terms controls, and the top navigation.', 'Applied to field borders and a navigation panel background; used as a fallback border in the terms control.'],
+  inputErrorBorder: ['Draw attention to an invalid field or form error.', 'Point inputs, generated forms, and sign-up.', 'Colors invalid input borders and error outlines; generated forms also reuse it for error text.'],
+  inputErrorContainer: ['Group validation feedback with a pale red background.', 'Point inputs, generated forms, sign-up, and the Rank step.', 'Fills invalid fields, error messages, and the invalid ranking area.'],
+  inputWordCount: ['Define a muted color for an input word counter.', 'No current application references.', 'The token is available in the theme, but no current word counter applies it.'],
+  inputErrorWordCount: ['Make word-limit and form errors noticeable.', 'Point-input word counters and generated form error messages.', 'Applied to the counter or message text when validation fails.'],
+  cardOutline: ['Provide a very light neutral for subtle surfaces and light text.', 'Pair comparison and generated forms.', 'Fills comparison controls and hover surfaces; used for input text in dark-mode forms despite the token name.'],
+  disableSecBorderGray: ['Keep disabled secondary controls recognizable.', 'Secondary buttons, feeling choices, and controls in Compare, Why, and Review.', 'Draws a muted border around the control when it is disabled.'],
+  disableTextBlack: ['Provide a softer dark color for labels and supporting copy.', 'Disabled buttons, How You Rated, sign-up, and intermission.', 'Colors disabled button labels as well as explanatory text; it is not limited to disabled states.'],
+  primaryButtonBlue: ['Establish the main blue for actions and visual hierarchy.', 'Shared buttons, headings, links, forms, navigation, step controls, and the round tracker.', 'Used for button fills and borders, prominent text, focus details, and the current round label.'],
+  inputFieldPlaceholder: ['Distinguish a hint from a value the user has entered.', 'Text inputs in the sign-up form.', 'Applied to the input placeholder text with partial opacity.'],
+  passwordInputPlaceholder: ['Keep password hints distinct and readable.', 'Password inputs in the sign-up form.', 'Overrides the normal placeholder color for password fields.'],
+  mouseDownPrimeBlue: ['Provide a darker blue for an active or emphasized action.', 'Primary buttons, sign-up links, and terms links.', 'Fills a primary button while pressed and darkens link text on hover.'],
+  hoverGray: ['Indicate that a point input can be edited.', 'Point-input fields.', 'Changes the input border color on hover.'],
+  darkModeGray: ['Create a dark surface for light text.', 'Dark-mode footers, generated forms, and top navigation.', 'Applied to dark backgrounds and some mode-dependent navigation text.'],
+  lightGray: ['Differentiate a quiet surface or secondary interaction.', 'Pending status badges, step containers, and grouping controls.', 'Fills pending badges, active step surfaces, hover states, and grouping count labels.'],
+  secondaryDivider: ['Separate sections and outline low-emphasis containers.', 'Question boxes, metadata, rankings, step navigation, grouping, and pending badges.', 'Draws subtle borders and separators, including the outline of a pending status badge.'],
+  statusBadgeProgressBorder: ['Outline work that is still in progress.', 'In-progress status badges, comparison and review indicators, and shared status messages.', 'Applied as the border color for the progress palette and its compact indicators.'],
+  statusBadgeProgressBackground: ['Give unfinished work a pale yellow surface.', 'In-progress badges, comparison and review indicators, the dual-point list, and shared status messages.', 'Fills progress indicators and the dual-point list container.'],
+  statusBadgeProgressTextColor: ['Keep in-progress status text readable on its yellow surface.', 'The shared progress palette used by status badges and status messages.', 'Applied as the text color when the status is progress or in progress.'],
+  statusBadgeCompletedBorder: ['Outline work that has been completed.', 'Completed badges, comparison and review indicators, and shared status messages.', 'Applied as the border color for the complete or done palette.'],
+  statusBadgeCompletedBackground: ['Give completed work a pale green surface.', 'Completed badges, comparison and review indicators, and shared status messages.', 'Fills the indicator or message when its status is complete or done.'],
+  statusBadgeCompletedTextColor: ['Make completion labels readable and recognizable.', 'The shared completion palette used by status badges and status messages.', 'Colors the text when the status is complete or done.'],
+  statusBadgeInactiveBorder: ['Outline a status that is not active.', 'Inactive status badges and the shared inactive status palette.', 'Applied to the badge border when its status is inactive.'],
+  statusBadgeInactiveBackground: ['Keep an inactive status visually neutral.', 'Inactive status badges and the shared inactive status palette.', 'Fills inactive badges with white rather than a progress or completion tint.'],
+  statusBadgeResponseColor: ['Present a response count without a colored badge surface.', 'Response-style status badges.', 'Colors the label and number; this badge variant has no visible border.'],
+  statusBadgeErrorBorder: ['Draw attention to a status that needs correction.', 'Error status badges and error messages in StatusBox.', 'Colors the border red when the shared status palette receives an error state.'],
+  statusBadgeErrorBackground: ['Give an error message a gentle red surface.', 'Error status badges and error messages in StatusBox.', 'Fills the badge or message container when its status is error.'],
+  statusBadgeErrorTextColor: ['Make error labels readable and clearly distinguishable.', 'Error status badges and error messages in StatusBox.', 'Applied to the message and label text in the shared error palette.'],
+  rankInvalidBorder: ['Mark a ranking area that needs a valid choice.', 'The Rank step.', 'Draws the border around the invalid ranking area, paired with the error-container background.'],
+  rankInvalidText: ['Draw attention to an invalid point selection.', 'The Point component.', 'Applied to the point text through its invalid-text style.'],
+  statusBoxErrorBackground: ['Define a pale red surface for error feedback.', 'No current application references.', 'StatusBox currently uses statusBadgeErrorBackground through the shared status palette instead.'],
+  statusBoxErrorBorder: ['Define a red outline for error feedback.', 'No current application references.', 'StatusBox currently uses statusBadgeErrorBorder through the shared status palette instead.'],
+  statusBoxDoneBackground: ['Define a pale green surface for completion feedback.', 'No current application references.', 'StatusBox currently uses statusBadgeCompletedBackground through the shared status palette instead.'],
+  statusBoxDoneBorder: ['Define a green outline for completion feedback.', 'No current application references.', 'StatusBox currently uses statusBadgeCompletedBorder through the shared status palette instead.'],
+  statusBoxWarnBackground: ['Separate a warning from normal content without treating it as an error.', 'Warning messages in StatusBox through the shared status palette.', 'Fills the message container with pale yellow when the status is warn.'],
+  statusBoxWarnBorder: ['Outline a warning message.', 'Warning messages in StatusBox through the shared status palette.', 'Colors the border when the status is warn, paired with the warning background.'],
+  statusBoxNoticeBackground: ['Give informational messages a distinct, calm surface.', 'Notices in StatusBox through the shared status palette.', 'Fills the message container with pale blue when the status is notice.'],
+  statusBoxNoticeBorder: ['Outline an informational message.', 'Notices in StatusBox through the shared status palette.', 'Colors the border when the status is notice, paired with the notice background.'],
+  roundTrackerBackground: ['Define a near-white surface for round progress.', 'Not currently referenced by the round tracker.', 'The current round-tracker wrapper uses a transparent background instead.'],
+  inactiveGray: ['Reduce the emphasis of unavailable actions and step separators.', 'Disabled actions in grouped points and separators in the step bar.', 'Fills disabled controls and their borders, and draws the step-bar separator background.'],
+  stepContainerActive: ['Define a translucent blue surface for an active step.', 'No current application references.', 'Defined in the theme but not currently applied by step components.'],
+  svgArrow: ['Keep step-navigation arrows visually subdued.', 'Arrow graphics in the step bar.', 'Applied to the SVG path stroke rather than its background or text.'],
+  transparent: ['Allow the underlying surface to remain visible.', 'No current references to this theme token.', 'Components currently use the CSS transparent keyword directly instead.'],
+  tabSelected: ['Make the selected tab or matrix heading distinct.', 'Sign-up tabs and the point matrix.', 'Fills the selected sign-up tab and the matrix heading surface with pale blue.'],
+  pointDefault: ['Define a white default surface for a point.', 'No current application references.', 'Defined in the theme, but current point backgrounds use other tokens such as white.'],
+  focusRing: ['Add a translucent blue highlight without hiding the surface below.', 'Grouped-point selection indicators and top-navigation items.', 'Fills the selection halo and navigation selection or hover backgrounds; it is not only a keyboard-focus color.'],
+  radioButtonSelected: ['Make a selected radio choice clear.', 'Radio-style selection controls in grouped points.', 'Colors the inner selection dot and the checked indicator border.'],
+  radioButtonUnselected: ['Keep an unselected choice visible without suggesting selection.', 'Radio-style controls in grouped points and rankings.', 'Draws the outer border or SVG stroke of an unselected option.'],
+  wordCount: ['Define a muted text color for word counts.', 'No current application references.', 'Defined in the theme, but no current word counter applies this token.'],
+  lightBlueBackground: ['Differentiate matrix headings and a selected neutral rating.', 'The point matrix and ranking controls.', 'Fills matrix header cells and the selected neutral option.'],
+  lightGrayBackground: ['Make matrix rows easier to follow across columns.', 'Even-numbered rows in the point matrix.', 'Fills the first and rating cells to create alternating row shading.'],
+  veryLightGrayBackground: ['Give empty states a quiet surface.', 'Empty-state panels in How You Rated and the point matrix.', 'Fills the panel behind the explanatory empty-state message.'],
+}
 const exampleKind = name => /border|outline|divider/i.test(name) ? 'border' : /text|title|placeholder|wordcount|svgArrow/i.test(name) ? 'text' : 'background'
 
 function ColorPreview({ name, value, classes, kind = exampleKind(name) }) {
@@ -64,16 +138,26 @@ function TokenGroup({ group, classes }) {
           <tr><th scope="col">Token & role</th><th scope="col">Value</th><th scope="col">Example</th></tr>
         </thead>
         <tbody>
-          {entriesByGroup[group.title].map(([name, value]) => (
-            <tr key={name} data-theme-token={`colors.${name}`}>
-              <th scope="row">
-                <code>colors.{name}</code>
-                <span className={classes.tokenRole}>{readableName(name)}</span>
-              </th>
-              <td><code data-token-value>{value}</code></td>
-              <td><ColorPreview name={name} value={value} classes={classes} /></td>
-            </tr>
-          ))}
+          {entriesByGroup[group.title].map(([name, value]) => {
+            const [purpose, where, how] = colorDescriptions[name]
+            return (
+              <tr key={name} data-theme-token={`colors.${name}`}>
+                <th scope="row">
+                  <code>colors.{name}</code>
+                  <span className={classes.tokenRole} data-token-description>{purpose}</span>
+                  <details className={classes.usage}>
+                    <summary>Where & how</summary>
+                    <dl>
+                      <dt>Where</dt><dd>{where}</dd>
+                      <dt>How</dt><dd>{how}</dd>
+                    </dl>
+                  </details>
+                </th>
+                <td><code data-token-value>{value}</code></td>
+                <td><ColorPreview name={name} value={value} classes={classes} /></td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </section>
@@ -106,6 +190,7 @@ function ThemeDirectory({ className = '', ...otherProps }) {
         <span className={classes.eyebrow}>EnCiv / Styles directory</span>
         <h1>Colors</h1>
         <p>One shared vocabulary for Civil Pursuit. Every token and value below comes directly from <code>app/components/theme.js</code>.</p>
+        <p>Each color includes its purpose. Expand <strong>Where & how</strong> for current application usage; tokens without application references are marked explicitly.</p>
         <a href={referenceUrl} target="_blank" rel="noreferrer">Figma layout reference</a>
         <nav className={classes.contents} aria-label="Styles directory sections">
           <a href="#foundation-heading">Foundation</a>
@@ -224,7 +309,17 @@ export const Directory = {
       const row = canvasElement.querySelector(`[data-theme-token="colors.${name}"]`)
       await expect(row).not.toBeNull()
       await expect(row.querySelector('[data-token-value]').textContent).toBe(value)
+      await expect(row.querySelector('[data-token-description]')).not.toBeEmptyDOMElement()
+      const usage = within(row)
+      await expect(usage.getByText('Where', { exact: true }).nextElementSibling).not.toBeEmptyDOMElement()
+      await expect(usage.getByText('How', { exact: true }).nextElementSibling).not.toBeEmptyDOMElement()
     }
+    const errorBorder = within(canvasElement.querySelector('[data-theme-token="colors.statusBadgeErrorBorder"]'))
+    await userEvent.click(errorBorder.getByText('Where & how', { exact: true }))
+    await expect(errorBorder.getByText('Error status badges and error messages in StatusBox.')).toBeVisible()
+    await expect(errorBorder.getByText('Colors the border red when the shared status palette receives an error state.')).toBeVisible()
+    await userEvent.click(errorBorder.getByText('Where & how', { exact: true }))
+    canvas.getByRole('heading', { name: 'Colors', level: 1 }).scrollIntoView()
     await expect(canvas.getByRole('heading', { name: 'Semantic', level: 2 })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: 'Other styles', level: 2 })).toBeInTheDocument()
   },
@@ -309,7 +404,17 @@ const useStyles = createUseStyles(theme => ({
     '& tbody td:last-child': { paddingRight: 0 },
     '& tbody th code': { fontWeight: 600 },
   },
-  tokenRole: { display: 'block', marginTop: '0.375rem', color: theme.colors.textSecondary, fontSize: '0.75rem' },
+  tokenRole: { display: 'block', marginTop: '0.375rem', color: theme.colors.textSecondary, fontSize: '0.8125rem' },
+  usage: {
+    marginTop: '0.5rem',
+    fontSize: '0.8125rem',
+    color: theme.colors.textSecondary,
+    '& summary': { cursor: 'pointer', color: theme.colors.encivBlue },
+    '& summary:focus-visible': { outline: theme.focusOutline },
+    '& dl': { margin: '0.5rem 0 0' },
+    '& dt': { fontWeight: 600, marginTop: '0.5rem' },
+    '& dd': { margin: 0 },
+  },
   checkerboard: {
     display: 'inline-block',
     width: '3rem',
