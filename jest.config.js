@@ -1,4 +1,10 @@
+// Keep tests from falling back to an application's or local MongoDB database.
+process.env.MONGODB_URI = 'thisMustNoBeUsed'
+
 module.exports = {
+  globals: {
+    __MONGO_URI__: 'thisMustBeSet',
+  },
   setupFilesAfterEnv: ['<rootDir>/jest-test-setup.js'],
   watchPathIgnorePatterns: ['<rootDir>/tmp/', '<rootDir>/node_modules/'],
   // civil-server and civil-client contain JSX/ESM source; they live in
