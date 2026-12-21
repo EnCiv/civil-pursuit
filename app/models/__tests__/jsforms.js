@@ -3,21 +3,25 @@
 const { Mongo, Collection } = require('@enciv/mongo-collections')
 const Jsforms = require('../jsforms')
 const { beforeEach } = require('@jest/globals')
+const { MongoMemoryServer } = require('mongodb-memory-server')
 
 const discussionId = '111'
 const userId = '6667d5a33da5d19ddc304a6b'
+let MemoryServer
 
 beforeEach(async () => {
   await Jsforms.deleteMany({})
 })
 
 beforeAll(async () => {
-  await Mongo.connect(global.__MONGO_URI__)
+  MemoryServer = await MongoMemoryServer.create()
+  await Mongo.connect(MemoryServer.getUri())
   await Jsforms.setCollectionProps()
-})
+}, 30000)
 
 afterAll(async () => {
   await Mongo.disconnect()
+  if (MemoryServer) await MemoryServer.stop()
 })
 
 describe('Jsforms Model', () => {

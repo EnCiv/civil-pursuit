@@ -2,11 +2,14 @@
 
 const { Mongo, Collection } = require('@enciv/mongo-collections')
 const Ranks = require('../ranks')
+const { MongoMemoryServer } = require('mongodb-memory-server')
 
+let MemoryServer
 beforeAll(async () => {
-  await Mongo.connect(global.__MONGO_URI__)
+  MemoryServer = await MongoMemoryServer.create()
+  await Mongo.connect(MemoryServer.getUri())
   await Ranks.setCollectionProps()
-})
+}, 30000)
 
 beforeEach(async () => {
   await Ranks.drop()
@@ -16,6 +19,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await Mongo.disconnect()
+  if (MemoryServer) await MemoryServer.stop()
 })
 
 describe('Ranks Model', () => {

@@ -3,21 +3,25 @@
 const { Mongo, Collection } = require('@enciv/mongo-collections')
 const Dturns = require('../dturns')
 const { beforeEach } = require('@jest/globals')
+const { MongoMemoryServer } = require('mongodb-memory-server')
 
 const userId = '6667d5a33da5d19ddc304a6b'
 const discussionId = '1111'
+let MemoryServer
 
 beforeEach(async () => {
   await Dturns.deleteMany({})
 })
 
 beforeAll(async () => {
-  await Mongo.connect(global.__MONGO_URI__)
+  MemoryServer = await MongoMemoryServer.create()
+  await Mongo.connect(MemoryServer.getUri())
   await Dturns.setCollectionProps()
-})
+}, 30000)
 
 afterAll(async () => {
   await Mongo.disconnect()
+  if (MemoryServer) await MemoryServer.stop()
 })
 
 describe('Dturns Model', () => {

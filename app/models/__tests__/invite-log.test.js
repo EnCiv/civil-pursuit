@@ -1,9 +1,12 @@
 const { Mongo } = require('@enciv/mongo-collections')
 const InviteLog = require('../invite-log')
+const { MongoMemoryServer } = require('mongodb-memory-server')
 
+let MemoryServer
 beforeAll(async () => {
-  await Mongo.connect(global.__MONGO_URI__)
-})
+  MemoryServer = await MongoMemoryServer.create()
+  await Mongo.connect(MemoryServer.getUri())
+}, 30000)
 
 beforeEach(async () => {
   // clear the collection between tests
@@ -12,6 +15,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await Mongo.disconnect()
+  if (MemoryServer) await MemoryServer.stop()
 })
 
 describe('InviteLog model', () => {
