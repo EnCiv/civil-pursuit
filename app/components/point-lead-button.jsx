@@ -61,6 +61,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     gap: '0.5rem',
     borderRadius: '0.5rem',
     border: `0.125rem solid #FFC315`,
+    cursor: 'pointer',
 
     ...theme.font,
     fontSize: '1rem',

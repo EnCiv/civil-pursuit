@@ -221,11 +221,7 @@ export default {
   component: DiscussionTab,
   title: 'discussion-tab',
   decorators: [
-    buildApiDecorator('get-user-discussions', cb =>
-      setTimeout(() => {
-        cb(mockDiscussions)
-      }, 1000)
-    ),
+    (Story, context) => buildApiDecorator('get-user-discussions', context.args.mockDiscussions)(Story),
     buildApiDecorator('get-activity', (discussionId, cb) =>
       setTimeout(() => {
         cb(mockActivityData[discussionId])

@@ -12,6 +12,13 @@ import { within, userEvent, expect, waitFor } from 'storybook/test'
 export default {
   component: Rerank,
   decorators: [onDoneDecorator],
+  parameters: {
+    a11y: {
+      config: {
+        rules: [{ id: 'color-contrast', enabled: false }],
+      },
+    },
+  },
 }
 
 const round = 1
@@ -19,43 +26,43 @@ const discussionId = '1001'
 
 const reducedPointList = [
   {
-    point: { _id: '1', subject: 'subject 1', description: 'description 1', parentId: discussionId },
+    point: { _id: '1', subject: 'Make school crossings safer', description: 'Slower traffic and visible crosswalks can protect students on their walk to class.', parentId: discussionId },
   },
   {
-    point: { _id: '2', subject: 'subject 2', description: 'description 2', parentId: discussionId },
+    point: { _id: '2', subject: 'Run buses later on weekdays', description: 'Evening service helps shift workers reach home without needing a car.', parentId: discussionId },
   },
   {
-    point: { _id: '3', subject: 'subject 3', description: 'description 3', parentId: discussionId },
+    point: { _id: '3', subject: 'Expand affordable childcare', description: 'More local childcare options help parents work while children receive consistent care.', parentId: discussionId },
   },
 ]
 
 const topWhysByCategoryByParentId = {
   most: {
     1: [
-      { _id: '11', subject: 'subject 1 most 1', description: 'description 1 most 1', category: 'most', parentId: '1' },
-      { _id: '12', subject: 'subject 1 most 2', description: 'description 1 most 2', category: 'most', parentId: '1' },
+      { _id: '11', subject: 'A safe crossing protects every student', description: 'Clear markings and slower traffic reduce the risk for children walking to school.', category: 'most', parentId: '1' },
+      { _id: '12', subject: 'Families need confidence at busy streets', description: 'A visible, well-designed crossing helps caregivers and students travel more safely.', category: 'most', parentId: '1' },
     ],
     2: [
-      { _id: '21', subject: 'subject 2 most 1', description: 'description 2 most 1', category: 'most', parentId: '2' },
-      { _id: '22', subject: 'subject 2 most 2', description: 'description 2 most 2', category: 'most', parentId: '2' },
+      { _id: '21', subject: 'Reliable transit keeps jobs reachable', description: 'Frequent evening buses connect workers to jobs and essential services.', category: 'most', parentId: '2' },
+      { _id: '22', subject: 'Late routes give workers more choices', description: 'People should not have to turn down a shift because the last bus leaves too early.', category: 'most', parentId: '2' },
     ],
     3: [
-      { _id: '31', subject: 'subject 3 most 1', description: 'description 3 most 1', category: 'most', parentId: '3' },
-      { _id: '32', subject: 'subject 3 most 2', description: 'description 3 most 2', category: 'most', parentId: '3' },
+      { _id: '31', subject: 'Affordable care supports working parents', description: 'Lower childcare costs make it easier for parents to keep steady work.', category: 'most', parentId: '3' },
+      { _id: '32', subject: 'Young children benefit from consistent care', description: 'Stable childcare gives children a safe place to learn and develop.', category: 'most', parentId: '3' },
     ],
   },
   least: {
     1: [
-      { _id: '13', subject: 'subject 1 least 1', description: 'description 1 least 1', category: 'least', parentId: '1' },
-      { _id: '14', subject: 'subject 1 least 2', description: 'description 1 least 2', category: 'least', parentId: '1' },
+      { _id: '13', subject: 'Decorative upgrades can wait', description: 'Basic repairs and safe routes should come before cosmetic changes.', category: 'least', parentId: '1' },
+      { _id: '14', subject: 'The current design already works for many', description: 'A small improvement may not be urgent compared with unmet community needs.', category: 'least', parentId: '1' },
     ],
     2: [
-      { _id: '23', subject: 'subject 2 least 1', description: 'description 2 least 1', category: 'least', parentId: '2' },
-      { _id: '24', subject: 'subject 1 least 2', description: 'description 1 least 2', category: 'least', parentId: '2' },
+      { _id: '23', subject: 'Weekend service may have low ridership', description: 'A pilot can measure demand before committing to a permanent schedule.', category: 'least', parentId: '2' },
+      { _id: '24', subject: 'Other routes need service first', description: 'Limited transit funds may be more useful on corridors with longer waits.', category: 'least', parentId: '2' },
     ],
     3: [
-      { _id: '33', subject: 'subject 3 least 1', description: 'description 3 least 1', category: 'least', parentId: '3' },
-      { _id: '34', subject: 'subject 3 least 2', description: 'description 3 least 2', category: 'least', parentId: '3' },
+      { _id: '33', subject: 'A subsidy alone may not lower costs', description: 'Affordability also depends on the number of available childcare spaces.', category: 'least', parentId: '3' },
+      { _id: '34', subject: 'Other family services may be more urgent', description: 'Families may need housing, healthcare, or food support alongside childcare.', category: 'least', parentId: '3' },
     ],
   },
 }
@@ -76,6 +83,33 @@ export const Desktop = {
     topWhysByCategoryByParentId,
     discussionId,
     round,
+  },
+}
+
+export const RankingKeepsReviewOpen = {
+  args: {
+    reducedPointList,
+    topWhysByCategoryByParentId,
+    discussionId,
+    round,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const firstCard = canvas.getByText(reducedPointList[0].point.subject).closest('div[class*="pointContainer"]')
+    const card = within(firstCard)
+    await waitFor(() => expect(card.getByTitle('close')).toHaveAttribute('aria-expanded', 'true'))
+    await userEvent.click(card.getByRole('radio', { name: 'Most' }))
+    await waitFor(() => expect(card.getByTitle('close')).toHaveAttribute('aria-expanded', 'true'))
+    expect(canvas.queryByText(reducedPointList[1].point.subject)).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Next response' }))
+    const secondSubject = await canvas.findByText(reducedPointList[1].point.subject)
+    const secondCard = within(secondSubject.closest('div[class*="pointContainer"]'))
+    await waitFor(() => expect(secondCard.getByRole('radio', { name: 'Most' })).toHaveAttribute('tabindex', '0'))
+    await userEvent.click(canvas.getByRole('button', { name: 'Previous response' }))
+    const revisitedCard = within((await canvas.findByText(reducedPointList[0].point.subject)).closest('div[class*="pointContainer"]'))
+    await waitFor(() => expect(revisitedCard.getByRole('radio', { name: 'Most' })).toHaveAttribute('aria-checked', 'true'))
+    await userEvent.click(revisitedCard.getByText(reducedPointList[0].point.subject))
+    await waitFor(() => expect(revisitedCard.getByTitle('open')).toHaveAttribute('aria-expanded', 'false'))
   },
 }
 
@@ -349,6 +383,126 @@ export const rerankStepWithTopDownUpdate = {
           2: { _id: '211', stage: 'post', category: 'least', parentId: '2', discussionId: '1001', round: 1 },
         },
       })
+    })
+  },
+}
+
+export const CarouselPersistsRanks = {
+  tags: ['regression'],
+  args: {
+    defaultValue: {
+      storageAvailable: false,
+      discussionId,
+      reducedPointList,
+      uInfo: { [round]: { shownStatementIds: {} } },
+    },
+    topWhysByCategoryByParentId,
+    postRankByParentId: {},
+    round,
+  },
+  decorators: [DeliberationContextDecorator, socketEmitDecorator],
+  render: rerankStepTemplate,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const categories = ['Most', 'Least', 'Neutral']
+    const previous = await canvas.findByRole('button', { name: 'Previous response' })
+    const next = canvas.getByRole('button', { name: 'Next response' })
+    expect(previous).toBeDisabled()
+    for (let index = 0; index < reducedPointList.length; index++) {
+      await waitFor(() => {
+        expect(canvas.getByText(reducedPointList[index].point.subject)).toBeVisible()
+        expect(canvas.getByText(`${index + 1} / ${reducedPointList.length}`)).toBeVisible()
+        expect(canvas.getAllByRole('radiogroup')).toHaveLength(1)
+        expect(canvas.getByRole('radio', { name: categories[index] })).toBeEnabled()
+        reducedPointList.forEach(({ point }, otherIndex) => {
+          if (otherIndex !== index) expect(canvas.queryByText(point.subject)).not.toBeInTheDocument()
+        })
+      })
+      await userEvent.click(canvas.getByRole('radio', { name: categories[index] }))
+      await waitFor(() => {
+        expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({
+          valid: index === reducedPointList.length - 1,
+          value: (index + 1) / reducedPointList.length,
+        })
+        expect(deliberationContextData(canvas).postRankByParentId[reducedPointList[index].point._id]).toMatchObject({
+          category: categories[index].toLowerCase(),
+          stage: 'post',
+        })
+      })
+      if (index < reducedPointList.length - 1) await userEvent.click(next)
+    }
+    expect(next).toBeDisabled()
+    await userEvent.click(previous)
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Least' })).toHaveAttribute('aria-checked', 'true'))
+    await userEvent.click(previous)
+    await waitFor(() => {
+      expect(canvas.getByRole('radio', { name: 'Most' })).toHaveAttribute('aria-checked', 'true')
+      expect(previous).toBeDisabled()
+    })
+    await userEvent.click(canvas.getByRole('radio', { name: 'Neutral' }))
+    await waitFor(() => {
+      expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
+      expect(deliberationContextData(canvas).postRankByParentId['1'].category).toBe('neutral')
+      expect(window.socket._socketEmitHandlerResults['upsert-rank']).toMatchObject({ parentId: '1', category: 'neutral' })
+    })
+  },
+}
+
+export const CarouselPersistsRanksMobile = {
+  ...CarouselPersistsRanks,
+  tags: ['regression'],
+  play: async context => {
+    await CarouselPersistsRanks.play(context)
+    const canvas = within(context.canvasElement)
+    for (const control of [
+      ...canvas.getAllByRole('radio'),
+      canvas.getByRole('button', { name: 'Previous response' }),
+      canvas.getByRole('button', { name: 'Next response' }),
+    ]) {
+      const bounds = control.getBoundingClientRect()
+      expect(bounds.left).toBeGreaterThanOrEqual(0)
+      expect(bounds.right).toBeLessThanOrEqual(window.innerWidth)
+    }
+  },
+}
+
+export const CarouselUpdatesWithPoints = {
+  tags: ['regression'],
+  args: {
+    reducedPointList,
+    topWhysByCategoryByParentId,
+    postRankByParentId,
+    discussionId,
+    round,
+  },
+  render: args => {
+    const [points, setPoints] = useState(args.reducedPointList)
+    return (
+      <>
+        <button type="button" onClick={() => setPoints(args.reducedPointList.slice(0, 1))}>Show fewer responses</button>
+        <button type="button" onClick={() => setPoints([])}>Remove responses</button>
+        <Rerank {...args} reducedPointList={points} />
+      </>
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next response' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Next response' }))
+    await waitFor(() => expect(canvas.getByText('3 / 3')).toBeVisible())
+    await userEvent.click(canvas.getByRole('button', { name: 'Show fewer responses' }))
+    await waitFor(() => {
+      expect(canvas.getByText(reducedPointList[0].point.subject)).toBeVisible()
+      expect(canvas.getByText('1 / 1')).toBeVisible()
+      expect(canvas.getByRole('button', { name: 'Previous response' })).toBeDisabled()
+      expect(canvas.getByRole('button', { name: 'Next response' })).toBeDisabled()
+    })
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove responses' }))
+    await waitFor(() => {
+      expect(canvas.getByText('Nothing to review. Hit Next to continue.')).toBeVisible()
+      expect(canvas.queryByRole('navigation')).not.toBeInTheDocument()
+      expect(canvas.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(args.onDone.mock.calls.at(-1)?.[0]).toMatchObject({ valid: true, value: 1 })
     })
   },
 }

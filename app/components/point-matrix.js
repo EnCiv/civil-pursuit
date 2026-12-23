@@ -37,15 +37,12 @@ function PointMatrix(props) {
     )
   }
 
-  const colCount = 3
-  const gridTemplateColumns = `repeat(${colCount}, 1fr)`
-
   return (
     <div className={cx(classes.wrapper, className)} {...otherProps}>
       <div className={classes.contentContainer}>
         <div key={'header'} className={cx(classes.dataRow)}>
           <div className={classes.response}>
-            <H>Response</H>
+            <H className={classes.responseHeading}>Response</H>
           </div>
           <div className={cx(classes.pre, classes.cellRating)}>Rating Before</div>
           <div className={cx(classes.post, classes.cellRating)}>Rating After</div>
@@ -58,13 +55,13 @@ function PointMatrix(props) {
             return (
               <div key={rowIdx} className={cx(classes.dataRow, isOddRow ? classes.rowAlt : classes.rowEven, isLastRow && classes.lastRow)}>
                 <div className={cx(classes.cell, classes.cellFirst, isLastRow && classes.cellFirstLast)}>
-                  <Point point={entry.point} vState="secondary" />
+                  <Point point={entry.point} vState="secondary" className={classes.pointInCell} />
                 </div>
                 <div className={cx(classes.cell, classes.cellRating)}>
-                  <StatusBadge status={getRatingStatus(entry.pre)} name={formatRatingDisplay(entry.pre)} className={classes.statusBadgeText} />
+                  <StatusBadge size="large" status={getRatingStatus(entry.pre)} name={formatRatingDisplay(entry.pre)} className={classes.statusBadgeText} />
                 </div>
                 <div className={cx(classes.cell, classes.cellRating, isLastRow && classes.cellRatingLast)}>
-                  <StatusBadge status={getRatingStatus(entry.post)} name={formatRatingDisplay(entry.post)} className={classes.statusBadgeText} />
+                  <StatusBadge size="large" status={getRatingStatus(entry.post)} name={formatRatingDisplay(entry.post)} className={classes.statusBadgeText} />
                 </div>
               </div>
             )
@@ -124,6 +121,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     height: '5.125rem',
     backgroundColor: theme.colors.primaryButtonBlue,
     color: theme.colors.white,
+    fontFamily: `${theme.font.fontFamily}, sans-serif`,
     fontSize: '1.5rem',
     fontWeight: 400,
     lineHeight: '2rem',
@@ -150,6 +148,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     height: '5.125rem',
     backgroundColor: theme.colors.lightBlueBackground,
     color: theme.colors.primaryButtonBlue,
+    fontFamily: `${theme.font.fontFamily}, sans-serif`,
     fontSize: '1.14rem',
     fontWeight: 300,
     lineHeight: '1.81rem',
@@ -168,6 +167,7 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
     height: '5.125rem',
     backgroundColor: theme.colors.lightBlueBackground,
     color: theme.colors.primaryButtonBlue,
+    fontFamily: `${theme.font.fontFamily}, sans-serif`,
     fontSize: '1.14rem',
     fontWeight: 300,
     lineHeight: '1.81rem',
@@ -198,18 +198,55 @@ const useStylesFromThemeFunction = createUseStyles(theme => ({
   },
   cellFirst: {
     backgroundColor: theme.colors.white,
+    padding: 0,
   },
   cellRating: {
-    padding: '0 2.5rem',
+    padding: '0.75rem',
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
   },
   statusBadgeText: {
-    fontSize: '1.14rem',
-    fontWeight: 300,
-    lineHeight: '1.81rem',
+    width: '100%',
+    maxWidth: '12rem',
+  },
+  pointInCell: {
+    '&&': {
+      width: '100%',
+      boxSizing: 'border-box',
+      paddingBottom: 0,
+      border: 'none !important',
+      borderRadius: 0,
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      background: 'transparent !important',
+      transform: 'none !important',
+    },
+    '&&:hover': {
+      border: 'none !important',
+      boxShadow: 'none !important',
+      outline: 'none !important',
+      transform: 'none !important',
+    },
+    '&& > div': {
+      padding: '1rem 1.25rem',
+    },
+    '&& h1, && h2, && h3, && h4, && h5, && h6': {
+      margin: 0,
+    },
+    [`@media (max-width: ${theme.condensedWidthBreakPoint})`]: {
+      '&& > div': {
+        padding: '0.875rem 0.75rem',
+      },
+    },
+  },
+  responseHeading: {
+    fontFamily: `${theme.font.fontFamily}, sans-serif`,
+    fontSize: 'inherit',
+    fontWeight: 'inherit',
+    lineHeight: 'inherit',
+    margin: 0,
   },
   rowEven: {
     '& $cellFirst': {
